@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout :: layout(~{::title}, ~{::section})}">
+<head><title>Appointments</title></head>
+<body><section>
+
+<div class="table-wrap">
+    <div class="table-toolbar">
+        <div>
+            <div class="card-title">Appointments</div>
+            <div class="card-sub"
+                 th:text="${appointments != null ? appointments.size() + ' total' : ''}"></div>
+        </div>
+        <button th:if="${currentEmployee != null}"
+                class="btn btn-primary" onclick="openModal('addApptModal')">
+            + New Appointment
+        </button>
+    </div>
+
+    <table>
+        <thead><tr>
+            <th>Subject</th>
+            <th>Organizer</th>
+            <th>Room</th>
+            <th>Start</th>
+            <th>End</th>
+            <th>Status</th>
+            <th>Actions</th>
+        </tr></thead>
+        <tbody>
+        <tr th:each="a : ${appointments}">
+            <td>
+                <a th:href="@{/appointments/{id}(id=${a.id})}"
+                   style="color:var(--text-1);text-decoration:none;font-weight:500;
+                          display:block;max-width:220px;white-space:nowrap;
+                          overflow:hidden;text-overflow:ellipsis"
+                   th:text="${a.subject}">—</a>
+            </td>
+            <td class="td-muted"
+                th:text="${a.organizer != null ? a.organizer.displayName : '—'}">—</td>
+            <td>
+                <span th:if="${a.room != null}" class="tag"
+                      th:text="${a.room.name}">—</span>
+                <span th:if="${a.room == null}" class="badge badge-purple">Online</span>
+            </td>
+            <td class="td-muted text-sm"
+                th:text="${#temporals.format(a.startTime,'dd MMM yyyy')}">—</td>
+            <td class="td-muted text-sm"
+                th:text="${#temporals.format(a.endTime,'HH:mm')}">—</td>
+            <td>
+                <span th:with="s=${a.status.name()}"
+                      th:class="${s == 'CONFIRMED'} ? 'badge badge-green' :
+                                (${s == 'CANCELLED'} ? 'badge badge-red' :
+                                (${s == 'COMPLETED'} ? 'badge badge-blue' :
+                                 'badge badge-yellow'))"
+                      th:text="${a.status}">—</span>
+            </td>
+            <td>
+                <div class="td-actions">
+                    <a th:href="@{/appointments/{id}(id=${a.id})}"
+                       class="btn btn-ghost btn-xs">👁 View</a>
+                    <a th:href="@{/appointments/cancel/{id}(id=${a.id})}"
+                       class="btn btn-warning btn-xs"
+                       th:if="${a.cancellable}"
+                       onclick="return confirm('Cancel this appointment?')">✕ Cancel</a>
+                    <a th:href="@{/appointments/delete/{id}(id=${a.id})}"
+                       class="btn btn-danger btn-xs"
+                       th:if="${currentUser != null and currentUser.admin}"
+                       onclick="return confirm('Permanently delete this appointment?')">🗑</a>
+                </div>
+            </td>
+        </tr>
+        <tr th:if="${appointments == null or appointments.isEmpty()}">
+            <td colspan="7">
+                <div class="empty-state">
+                    <div class="empty-icon">📅</div>
+                    <h3>No appointments found</h3>
+                    <p>Create your first appointment</p>
+                </div>
+            </td>
+        </tr>
+        </tbody>
+    </table>
+</div>
+
+<!-- Add Appointment Modal -->
+<div id="addApptModal" class="modal-overlay">
+    <div class="modal modal-lg">
+        <div class="modal-header">
+            <span class="modal-title">New Appointment</span>
+            <button class="modal-close" onclick="closeModal('addApptModal')">×</button>
+        </div>
+        <form th:action="@{/appointments/save}" method="post">
+            <div class="modal-body">
+                <div class="form-group">
+                    <label class="form-label">Subject <span class="req">*</span></label>
+                    <input type="text" name="subject" class="form-control"
+                           placeholder="Meeting subject…" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Description</label>
+                    <textarea name="description" class="form-control"
+                              rows="3" placeholder="Optional description…"
+                              style="resize:vertical"></textarea>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label">Start Time <span class="req">*</span></label>
+                        <input type="datetime-local" name="startTime"
+                               class="form-control" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">End Time <span class="req">*</span></label>
+                        <input type="datetime-local" name="endTime"
+                               class="form-control" required>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Meeting Room</label>
+                    <select name="roomId" class="form-control">
+                        <option value="">— Online Meeting (No Room) —</option>
+                        <option th:each="r : ${rooms}"
+                                th:value="${r.id}"
+                                th:text="${r.name + ' (Cap: ' + r.capacity + ')'}">Room</option>
+                    </select>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-ghost"
+                        onclick="closeModal('addApptModal')">Cancel</button>
+                <button type="submit" class="btn btn-primary">Create Appointment</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+</section></body>
+</html>

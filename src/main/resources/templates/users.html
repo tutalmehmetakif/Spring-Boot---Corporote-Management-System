@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout :: layout(~{::title}, ~{::section})}">
+<head><title>User Management</title></head>
+<body><section>
+
+<div class="table-wrap">
+    <div class="table-toolbar">
+        <div>
+            <div class="card-title">User Management</div>
+            <div class="card-sub"
+                 th:text="${users != null ? users.size() + ' registered users' : ''}"></div>
+        </div>
+        <button class="btn btn-primary" onclick="openModal('addUserModal')">
+            + Add User
+        </button>
+    </div>
+
+    <table>
+        <thead><tr>
+            <th>#</th>
+            <th>Full Name</th>
+            <th>Email</th>
+            <th>Role</th>
+            <th>Status</th>
+            <th>Actions</th>
+        </tr></thead>
+        <tbody>
+        <tr th:each="u : ${users}">
+            <td class="td-muted" th:text="${u.id}">1</td>
+            <td>
+                <div style="display:flex;align-items:center;gap:10px">
+                    <div style="width:32px;height:32px;border-radius:50%;
+                                background:linear-gradient(135deg,#3b82f6,#a78bfa);
+                                display:flex;align-items:center;justify-content:center;
+                                font-size:12px;font-weight:700;color:#fff;flex-shrink:0"
+                         th:text="${#strings.substring(u.fullName,0,1)}">A</div>
+                    <span style="font-weight:500" th:text="${u.fullName}">—</span>
+                </div>
+            </td>
+            <td class="td-muted" th:text="${u.email}">—</td>
+            <td>
+                <span th:if="${u.role.name() == 'ADMIN'}" class="badge badge-yellow"
+                      th:text="${u.role}">ADMIN</span>
+                <span th:if="${u.role.name() != 'ADMIN'}" class="badge badge-blue"
+                      th:text="${u.role}">EMPLOYEE</span>
+            </td>
+            <td>
+                <span th:if="${u.active}" class="badge badge-green">Active</span>
+                <span th:unless="${u.active}" class="badge badge-red">Inactive</span>
+            </td>
+            <td>
+                <div class="td-actions">
+                    <a th:href="@{/users/toggle/{id}(id=${u.id})}"
+                       th:class="${u.active} ? 'btn btn-warning btn-xs' : 'btn btn-success btn-xs'">
+                        <span th:text="${u.active} ? '⏸ Deactivate' : '▶ Activate'"></span>
+                    </a>
+                    <button class="btn btn-ghost btn-xs"
+                            th:onclick="|openChangeRole(${u.id},'${u.role}')|">
+                        🎭 Role
+                    </button>
+                    <a th:href="@{/users/delete/{id}(id=${u.id})}"
+                       class="btn btn-danger btn-xs"
+                       th:if="${currentUser != null and currentUser.id != u.id}"
+                       onclick="return confirm('Permanently delete this user?')">🗑</a>
+                    <span th:if="${currentUser != null and currentUser.id == u.id}"
+                          class="badge badge-blue" style="font-size:10px">You</span>
+                </div>
+            </td>
+        </tr>
+        <tr th:if="${users == null or users.isEmpty()}">
+            <td colspan="6">
+                <div class="empty-state">
+                    <div class="empty-icon">👤</div>
+                    <h3>No users found</h3>
+                    <p>Add the first user to the system</p>
+                </div>
+            </td>
+        </tr>
+        </tbody>
+    </table>
+</div>
+
+<!-- Add User Modal -->
+<div id="addUserModal" class="modal-overlay">
+    <div class="modal">
+        <div class="modal-header">
+            <span class="modal-title">Add New User</span>
+            <button class="modal-close" onclick="closeModal('addUserModal')">×</button>
+        </div>
+        <form th:action="@{/users/save}" method="post">
+            <div class="modal-body">
+                <div class="form-group">
+                    <label class="form-label">Full Name <span class="req">*</span></label>
+                    <input type="text" name="fullName" class="form-control"
+                           placeholder="John Doe" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Email <span class="req">*</span></label>
+                    <input type="email" name="email" class="form-control"
+                           placeholder="john@company.com" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Password <span class="req">*</span></label>
+                    <input type="password" name="password" class="form-control"
+                           placeholder="••••••••" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Phone</label>
+                    <input type="text" name="phone" class="form-control"
+                           placeholder="+90 555 000 0000">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Role</label>
+                    <select name="role" class="form-control">
+                        <option th:each="r : ${roles}" th:value="${r}" th:text="${r}">ROLE</option>
+                    </select>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-ghost"
+                        onclick="closeModal('addUserModal')">Cancel</button>
+                <button type="submit" class="btn btn-primary">Add User</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Change Role Modal -->
+<div id="changeRoleModal" class="modal-overlay">
+    <div class="modal">
+        <div class="modal-header">
+            <span class="modal-title">Change Role</span>
+            <button class="modal-close" onclick="closeModal('changeRoleModal')">×</button>
+        </div>
+        <form id="changeRoleForm" th:action="@{/users/role/0}" method="post">
+            <div class="modal-body">
+                <div class="form-group">
+                    <label class="form-label">New Role</label>
+                    <select name="role" id="changeRoleSelect" class="form-control">
+                        <option th:each="r : ${roles}" th:value="${r}" th:text="${r}">ROLE</option>
+                    </select>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-ghost"
+                        onclick="closeModal('changeRoleModal')">Cancel</button>
+                <button type="submit" class="btn btn-primary">Update Role</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+function openChangeRole(id, currentRole) {
+    document.getElementById('changeRoleForm').action = '/users/role/' + id;
+    document.getElementById('changeRoleSelect').value = currentRole;
+    openModal('changeRoleModal');
+}
+</script>
+</section></body>
+</html>

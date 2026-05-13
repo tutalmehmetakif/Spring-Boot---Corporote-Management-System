@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout :: layout(~{::title}, ~{::section})}">
+<head><title>Appointment Detail</title></head>
+<body><section>
+
+<div th:if="${appointment != null}">
+    <!-- Header -->
+    <div style="display:flex;align-items:flex-start;justify-content:space-between;
+                margin-bottom:24px;flex-wrap:wrap;gap:12px">
+        <div>
+            <div style="display:flex;align-items:center;gap:12px;margin-bottom:6px">
+                <a th:href="@{/appointments}"
+                   style="color:var(--text-2);text-decoration:none;font-size:13px">
+                    ← Back to Appointments
+                </a>
+            </div>
+            <h1 style="font-size:22px;font-weight:700;color:var(--text-1);margin-bottom:8px"
+                th:text="${appointment.subject}">—</h1>
+            <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+                <span th:with="s=${appointment.status.name()}"
+                      th:class="${s == 'CONFIRMED'} ? 'badge badge-green' :
+                                (${s == 'CANCELLED'} ? 'badge badge-red' :
+                                (${s == 'COMPLETED'} ? 'badge badge-blue' :
+                                 'badge badge-yellow'))"
+                      th:text="${appointment.status}">—</span>
+                <span class="tag">📅
+                    <span th:text="${#temporals.format(appointment.startTime,'dd MMM yyyy')}">—</span>
+                </span>
+                <span class="tag">⏰
+                    <span th:text="${#temporals.format(appointment.startTime,'HH:mm') + ' – ' + #temporals.format(appointment.endTime,'HH:mm')}">—</span>
+                </span>
+            </div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button th:if="${appointment.editable}"
+                    class="btn btn-ghost" onclick="openModal('editApptModal')">
+                ✏️ Edit
+            </button>
+            <a th:href="@{/appointments/cancel/{id}(id=${appointment.id})}"
+               class="btn btn-warning"
+               th:if="${appointment.cancellable}"
+               onclick="return confirm('Cancel this appointment?')">✕ Cancel</a>
+            <a th:href="@{/appointments/delete/{id}(id=${appointment.id})}"
+               class="btn btn-danger"
+               th:if="${currentUser != null and currentUser.admin}"
+               onclick="return confirm('Permanently delete?')">🗑 Delete</a>
+        </div>
+    </div>
+
+    <div style="display:grid;grid-template-columns:1fr 380px;gap:20px;align-items:start">
+        <!-- Left column -->
+        <div style="display:flex;flex-direction:column;gap:20px">
+
+            <!-- Info card -->
+            <div class="card">
+                <div class="card-title" style="margin-bottom:20px">Details</div>
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+                    <div>
+                        <div class="form-label">Organizer</div>
+                        <div style="display:flex;align-items:center;gap:8px;margin-top:4px">
+                            <div style="width:28px;height:28px;border-radius:50%;
+                                        background:linear-gradient(135deg,#3b82f6,#a78bfa);
+                                        display:flex;align-items:center;justify-content:center;
+                                        font-size:11px;font-weight:700;color:#fff"
+                                 th:text="${appointment.organizer != null ? #strings.substring(appointment.organizer.displayName,0,1) : 'O'}">O</div>
+                            <span style="font-weight:500"
+                                  th:text="${appointment.organizer != null ? appointment.organizer.displayName : '—'}">—</span>
+                        </div>
+                    </div>
+                    <div>
+                        <div class="form-label">Meeting Room</div>
+                        <div style="margin-top:4px">
+                            <span th:if="${appointment.room != null}"
+                                  class="badge badge-blue"
+                                  th:text="${appointment.room.name}">—</span>
+                            <span th:if="${appointment.room == null}"
+                                  class="badge badge-purple">Online Meeting</span>
+                        </div>
+                    </div>
+                    <div>
+                        <div class="form-label">Start Time</div>
+                        <div style="font-weight:500;margin-top:4px"
+                             th:text="${#temporals.format(appointment.startTime,'dd MMM yyyy, HH:mm')}">—</div>
+                    </div>
+                    <div>
+                        <div class="form-label">End Time</div>
+                        <div style="font-weight:500;margin-top:4px"
+                             th:text="${#temporals.format(appointment.endTime,'dd MMM yyyy, HH:mm')}">—</div>
+                    </div>
+                </div>
+                <div th:if="${appointment.description != null and !#strings.isEmpty(appointment.description)}"
+                     style="margin-top:16px;padding-top:16px;border-top:1px solid var(--border)">
+                    <div class="form-label" style="margin-bottom:6px">Description</div>
+                    <div style="color:var(--text-2);font-size:13.5px;line-height:1.6"
+                         th:text="${appointment.description}">—</div>
+                </div>
+            </div>
+
+            <!-- Add participant card -->
+            <div class="card" th:if="${appointment.editable}">
+                <div class="card-title" style="margin-bottom:16px">Add Participant</div>
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+                    <!-- Add employee -->
+                    <form th:action="@{/appointments/participant/add-employee}" method="post">
+                        <input type="hidden" name="appointmentId" th:value="${appointment.id}">
+                        <div class="form-group">
+                            <label class="form-label">Employee</label>
+                            <select name="employeeId" class="form-control" required>
+                                <option value="">— Select Employee —</option>
+                                <option th:each="e : ${employees}"
+                                        th:value="${e.id}"
+                                        th:text="${e.displayName}">Emp</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Role</label>
+                            <select name="role" class="form-control">
+                                <option th:each="r : ${roles}"
+                                        th:value="${r}" th:text="${r}">Role</option>
+                            </select>
+                        </div>
+                        <button type="submit" class="btn btn-primary btn-sm" style="width:100%">
+                            + Add Employee
+                        </button>
+                    </form>
+
+                    <!-- Add external -->
+                    <form th:action="@{/appointments/participant/add-external}" method="post">
+                        <input type="hidden" name="appointmentId" th:value="${appointment.id}">
+                        <div class="form-group">
+                            <label class="form-label">External Contact</label>
+                            <select name="externalContactId" class="form-control" required>
+                                <option value="">— Select Contact —</option>
+                                <option th:each="c : ${contacts}"
+                                        th:value="${c.id}"
+                                        th:text="${c.fullName}">Contact</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Role</label>
+                            <select name="role" class="form-control">
+                                <option th:each="r : ${roles}"
+                                        th:value="${r}" th:text="${r}">Role</option>
+                            </select>
+                        </div>
+                        <button type="submit" class="btn btn-ghost btn-sm" style="width:100%">
+                            + Add External
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right column: Participants -->
+        <div class="card">
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px">
+                <div class="card-title">Participants</div>
+                <span class="badge badge-gray"
+                      th:text="${appointment.participants != null ? appointment.participants.size() : 0} + ' people'">0</span>
+            </div>
+
+            <div th:if="${appointment.participants != null and !appointment.participants.isEmpty()}">
+                <div th:each="p : ${appointment.participants}" class="participant-chip">
+                    <div class="participant-avatar"
+                         th:text="${#strings.substring(p.displayName,0,1)}">A</div>
+                    <div class="participant-info">
+                        <div class="participant-name" th:text="${p.displayName}">—</div>
+                        <div class="participant-sub">
+                            <span class="badge badge-gray" style="font-size:10px;padding:1px 6px"
+                                  th:text="${p.participantRole}">REQUIRED</span>
+                            <span th:with="rs=${p.responseStatus.name()}"
+                                  th:class="${rs == 'ACCEPTED'} ? 'badge badge-green' :
+                                            (${rs == 'DECLINED'} ? 'badge badge-red' :
+                                            (${rs == 'TENTATIVE'} ? 'badge badge-yellow' :
+                                             'badge badge-gray'))"
+                                  style="font-size:10px;padding:1px 6px;margin-left:4px"
+                                  th:text="${p.responseStatus}">INVITED</span>
+                        </div>
+                    </div>
+                    <div style="display:flex;flex-direction:column;gap:4px;align-items:flex-end">
+                        <!-- RSVP buttons for current employee -->
+                        <div th:if="${currentEmployee != null and p.employee != null and p.employee.id == currentEmployee.id}"
+                             style="display:flex;gap:4px">
+                            <a th:href="@{/appointments/rsvp/{pid}(pid=${p.id},response='ACCEPTED',appointmentId=${appointment.id})}"
+                               class="btn btn-success btn-xs">✓</a>
+                            <a th:href="@{/appointments/rsvp/{pid}(pid=${p.id},response='DECLINED',appointmentId=${appointment.id})}"
+                               class="btn btn-danger btn-xs">✕</a>
+                            <a th:href="@{/appointments/rsvp/{pid}(pid=${p.id},response='TENTATIVE',appointmentId=${appointment.id})}"
+                               class="btn btn-warning btn-xs">?</a>
+                        </div>
+                        <a th:href="@{/appointments/participant/remove/{pid}(pid=${p.id},appointmentId=${appointment.id})}"
+                           class="btn btn-danger btn-xs"
+                           th:if="${appointment.editable}"
+                           onclick="return confirm('Remove participant?')">🗑</a>
+                    </div>
+                </div>
+            </div>
+
+            <div th:if="${appointment.participants == null or appointment.participants.isEmpty()}">
+                <div class="empty-state" style="padding:30px 10px">
+                    <div class="empty-icon" style="font-size:32px">👥</div>
+                    <h3 style="font-size:14px">No participants yet</h3>
+                    <p>Add participants using the form on the left</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Edit Appointment Modal -->
+<div id="editApptModal" class="modal-overlay">
+    <div class="modal modal-lg">
+        <div class="modal-header">
+            <span class="modal-title">Edit Appointment</span>
+            <button class="modal-close" onclick="closeModal('editApptModal')">×</button>
+        </div>
+        <form th:action="@{/appointments/update}" method="post">
+            <div class="modal-body">
+                <input type="hidden" name="id" th:value="${appointment != null ? appointment.id : 0}">
+                <div class="form-group">
+                    <label class="form-label">Subject <span class="req">*</span></label>
+                    <input type="text" name="subject" class="form-control"
+                           th:value="${appointment != null ? appointment.subject : ''}" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Description</label>
+                    <textarea name="description" class="form-control" rows="3"
+                              style="resize:vertical"
+                              th:text="${appointment != null ? appointment.description : ''}"></textarea>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label">Start Time <span class="req">*</span></label>
+                        <input type="datetime-local" name="startTime" class="form-control"
+                               th:value="${appointment != null ? #temporals.format(appointment.startTime,'yyyy-MM-dd''T''HH:mm') : ''}"
+                               required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">End Time <span class="req">*</span></label>
+                        <input type="datetime-local" name="endTime" class="form-control"
+                               th:value="${appointment != null ? #temporals.format(appointment.endTime,'yyyy-MM-dd''T''HH:mm') : ''}"
+                               required>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Meeting Room</label>
+                    <select name="roomId" class="form-control">
+                        <option value="">— Online Meeting —</option>
+                        <option th:each="r : ${rooms}"
+                                th:value="${r.id}"
+                                th:selected="${appointment != null and appointment.room != null and appointment.room.id == r.id}"
+                                th:text="${r.name}">Room</option>
+                    </select>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-ghost"
+                        onclick="closeModal('editApptModal')">Cancel</button>
+                <button type="submit" class="btn btn-primary">Save Changes</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+</section></body>
+</html>

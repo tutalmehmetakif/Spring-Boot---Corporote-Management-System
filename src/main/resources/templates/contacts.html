@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout :: layout(~{::title}, ~{::section})}">
+<head><title>External Contacts</title></head>
+<body><section>
+
+<div class="table-wrap">
+    <div class="table-toolbar">
+        <div>
+            <div class="card-title">External Contacts</div>
+            <div class="card-sub"
+                 th:text="${contacts != null ? contacts.size() + ' contacts' : ''}"></div>
+        </div>
+        <div class="flex gap-2 items-center">
+            <form th:action="@{/contacts}" method="get" style="display:flex;gap:8px">
+                <div class="search-wrap">
+                    <span class="search-icon">🔍</span>
+                    <input type="text" name="search" class="search-input"
+                           placeholder="Search contacts…" th:value="${search}">
+                </div>
+                <button type="submit" class="btn btn-ghost btn-sm">Search</button>
+                <a th:href="@{/contacts}" class="btn btn-ghost btn-sm"
+                   th:if="${search != null and !#strings.isEmpty(search)}">Clear</a>
+            </form>
+            <button class="btn btn-primary" onclick="openModal('addContactModal')">
+                + Add Contact
+            </button>
+        </div>
+    </div>
+
+    <table>
+        <thead><tr>
+            <th>#</th>
+            <th>Full Name</th>
+            <th>Title</th>
+            <th>Company</th>
+            <th>Email</th>
+            <th>Phone</th>
+            <th>Actions</th>
+        </tr></thead>
+        <tbody>
+        <tr th:each="c : ${contacts}">
+            <td class="td-muted" th:text="${c.id}">1</td>
+            <td>
+                <div style="display:flex;align-items:center;gap:10px">
+                    <div style="width:32px;height:32px;border-radius:50%;
+                                background:linear-gradient(135deg,#f59e0b,#ef4444);
+                                display:flex;align-items:center;justify-content:center;
+                                font-size:12px;font-weight:700;color:#fff;flex-shrink:0"
+                         th:text="${#strings.substring(c.fullName,0,1)}">A</div>
+                    <span style="font-weight:500" th:text="${c.fullName}">—</span>
+                </div>
+            </td>
+            <td class="td-muted" th:text="${c.title != null ? c.title : '—'}">—</td>
+            <td>
+                <span th:if="${c.companyName != null}" class="tag"
+                      th:text="${c.companyName}">—</span>
+                <span th:if="${c.companyName == null}" class="td-muted">—</span>
+            </td>
+            <td class="td-muted" th:text="${c.email != null ? c.email : '—'}">—</td>
+            <td class="td-muted" th:text="${c.phone != null ? c.phone : '—'}">—</td>
+            <td>
+                <div class="td-actions">
+                    <button class="btn btn-ghost btn-xs"
+                            th:onclick="|openEditContact(${c.id},'${c.fullName}','${c.title != null ? c.title : ''}','${c.companyName != null ? c.companyName : ''}','${c.email != null ? c.email : ''}','${c.phone != null ? c.phone : ''}')|">
+                        ✏️ Edit
+                    </button>
+                    <a th:href="@{/contacts/delete/{id}(id=${c.id})}"
+                       class="btn btn-danger btn-xs"
+                       onclick="return confirm('Delete this contact?')">🗑</a>
+                </div>
+            </td>
+        </tr>
+        <tr th:if="${contacts == null or contacts.isEmpty()}">
+            <td colspan="7">
+                <div class="empty-state">
+                    <div class="empty-icon">🤝</div>
+                    <h3>No external contacts</h3>
+                    <p th:if="${search != null}">No results for "<span th:text="${search}"></span>"</p>
+                    <p th:if="${search == null}">Add external contacts to invite them to appointments</p>
+                </div>
+            </td>
+        </tr>
+        </tbody>
+    </table>
+</div>
+
+<!-- Add Contact Modal -->
+<div id="addContactModal" class="modal-overlay">
+    <div class="modal">
+        <div class="modal-header">
+            <span class="modal-title">Add External Contact</span>
+            <button class="modal-close" onclick="closeModal('addContactModal')">×</button>
+        </div>
+        <form th:action="@{/contacts/save}" method="post">
+            <div class="modal-body">
+                <div class="form-group">
+                    <label class="form-label">Full Name <span class="req">*</span></label>
+                    <input type="text" name="fullName" class="form-control"
+                           placeholder="Jane Smith" required>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label">Title</label>
+                        <input type="text" name="title" class="form-control"
+                               placeholder="CEO, Director…">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Company</label>
+                        <input type="text" name="companyName" class="form-control"
+                               placeholder="Acme Corp">
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label">Email</label>
+                        <input type="email" name="email" class="form-control"
+                               placeholder="jane@acme.com">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Phone</label>
+                        <input type="text" name="phone" class="form-control"
+                               placeholder="+1 555 000 0000">
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-ghost"
+                        onclick="closeModal('addContactModal')">Cancel</button>
+                <button type="submit" class="btn btn-primary">Add Contact</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Edit Contact Modal -->
+<div id="editContactModal" class="modal-overlay">
+    <div class="modal">
+        <div class="modal-header">
+            <span class="modal-title">Edit Contact</span>
+            <button class="modal-close" onclick="closeModal('editContactModal')">×</button>
+        </div>
+        <form th:action="@{/contacts/update}" method="post">
+            <div class="modal-body">
+                <input type="hidden" name="id" id="editContactId">
+                <div class="form-group">
+                    <label class="form-label">Full Name <span class="req">*</span></label>
+                    <input type="text" name="fullName" id="editContactName"
+                           class="form-control" required>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label">Title</label>
+                        <input type="text" name="title" id="editContactTitle" class="form-control">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Company</label>
+                        <input type="text" name="companyName" id="editContactCompany" class="form-control">
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label">Email</label>
+                        <input type="email" name="email" id="editContactEmail" class="form-control">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Phone</label>
+                        <input type="text" name="phone" id="editContactPhone" class="form-control">
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-ghost"
+                        onclick="closeModal('editContactModal')">Cancel</button>
+                <button type="submit" class="btn btn-primary">Save Changes</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+function openEditContact(id, name, title, company, email, phone) {
+    document.getElementById('editContactId').value = id;
+    document.getElementById('editContactName').value = name;
+    document.getElementById('editContactTitle').value = title;
+    document.getElementById('editContactCompany').value = company;
+    document.getElementById('editContactEmail').value = email;
+    document.getElementById('editContactPhone').value = phone;
+    openModal('editContactModal');
+}
+</script>
+</section></body>
+</html>

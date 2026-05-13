@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout :: layout(~{::title}, ~{::section})}">
+<head><title>Departments</title></head>
+<body><section>
+
+<div class="table-wrap">
+    <div class="table-toolbar">
+        <div>
+            <div class="card-title">Departments</div>
+            <div class="card-sub"
+                 th:text="${departments != null ? departments.size() + ' departments' : ''}"></div>
+        </div>
+        <button th:if="${currentUser != null and currentUser.admin}"
+                class="btn btn-primary" onclick="openModal('addDeptModal')">
+            + Add Department
+        </button>
+    </div>
+
+    <table>
+        <thead><tr>
+            <th>#</th>
+            <th>Department Name</th>
+            <th>Created</th>
+            <th th:if="${currentUser != null and currentUser.admin}">Actions</th>
+        </tr></thead>
+        <tbody>
+        <tr th:each="d : ${departments}">
+            <td class="td-muted" th:text="${d.id}">1</td>
+            <td>
+                <div style="display:flex;align-items:center;gap:10px">
+                    <div style="width:32px;height:32px;border-radius:8px;
+                                background:rgba(59,130,246,.12);border:1px solid rgba(59,130,246,.2);
+                                display:flex;align-items:center;justify-content:center;font-size:15px">
+                        🏛
+                    </div>
+                    <span style="font-weight:500" th:text="${d.name}">—</span>
+                </div>
+            </td>
+            <td class="td-muted"
+                th:text="${d.createdAt != null ? #temporals.format(d.createdAt,'dd MMM yyyy') : '—'}">—</td>
+            <td th:if="${currentUser != null and currentUser.admin}">
+                <div class="td-actions">
+                    <button class="btn btn-ghost btn-xs"
+                            th:onclick="|openEditDept(${d.id}, '${d.name}')|">
+                        ✏️ Edit
+                    </button>
+                    <a th:href="@{/departments/delete/{id}(id=${d.id})}"
+                       class="btn btn-danger btn-xs"
+                       onclick="return confirm('Delete this department? This will fail if employees are assigned.')">
+                        🗑
+                    </a>
+                </div>
+            </td>
+        </tr>
+        <tr th:if="${departments == null or departments.isEmpty()}">
+            <td colspan="4">
+                <div class="empty-state">
+                    <div class="empty-icon">🏛</div>
+                    <h3>No departments yet</h3>
+                    <p>Create your first department</p>
+                </div>
+            </td>
+        </tr>
+        </tbody>
+    </table>
+</div>
+
+<!-- Add Modal -->
+<div id="addDeptModal" class="modal-overlay">
+    <div class="modal">
+        <div class="modal-header">
+            <span class="modal-title">Add Department</span>
+            <button class="modal-close" onclick="closeModal('addDeptModal')">×</button>
+        </div>
+        <form th:action="@{/departments/save}" method="post">
+            <div class="modal-body">
+                <div class="form-group">
+                    <label class="form-label">Department Name <span class="req">*</span></label>
+                    <input type="text" name="name" class="form-control"
+                           placeholder="e.g. Engineering" required autofocus>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-ghost"
+                        onclick="closeModal('addDeptModal')">Cancel</button>
+                <button type="submit" class="btn btn-primary">Create Department</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Edit Modal -->
+<div id="editDeptModal" class="modal-overlay">
+    <div class="modal">
+        <div class="modal-header">
+            <span class="modal-title">Edit Department</span>
+            <button class="modal-close" onclick="closeModal('editDeptModal')">×</button>
+        </div>
+        <form th:action="@{/departments/update}" method="post">
+            <div class="modal-body">
+                <input type="hidden" name="id" id="editDeptId">
+                <div class="form-group">
+                    <label class="form-label">Department Name <span class="req">*</span></label>
+                    <input type="text" name="name" id="editDeptName"
+                           class="form-control" required>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-ghost"
+                        onclick="closeModal('editDeptModal')">Cancel</button>
+                <button type="submit" class="btn btn-primary">Save Changes</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+function openEditDept(id, name) {
+    document.getElementById('editDeptId').value = id;
+    document.getElementById('editDeptName').value = name;
+    openModal('editDeptModal');
+}
+</script>
+</section></body>
+</html>

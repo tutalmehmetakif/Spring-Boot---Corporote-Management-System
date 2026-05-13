@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout :: layout(~{::title}, ~{::section})}">
+<head><title>Employees</title></head>
+<body><section>
+
+<div class="table-wrap">
+    <div class="table-toolbar">
+        <div>
+            <div class="card-title">Employees</div>
+            <div class="card-sub"
+                 th:text="${employees != null ? employees.size() + ' total employees' : ''}"></div>
+        </div>
+        <div class="flex gap-2 items-center">
+            <form th:action="@{/employees}" method="get" style="display:flex;gap:8px">
+                <div class="search-wrap">
+                    <span class="search-icon">🔍</span>
+                    <input type="text" name="search" class="search-input"
+                           placeholder="Search employees…"
+                           th:value="${search}">
+                </div>
+                <button type="submit" class="btn btn-ghost btn-sm">Search</button>
+                <a th:href="@{/employees}" class="btn btn-ghost btn-sm"
+                   th:if="${search != null and !#strings.isEmpty(search)}">Clear</a>
+            </form>
+            <button th:if="${currentUser != null and currentUser.admin}"
+                    class="btn btn-primary" onclick="openModal('addEmployeeModal')">
+                + Add Employee
+            </button>
+        </div>
+    </div>
+
+    <table>
+        <thead><tr>
+            <th>#</th>
+            <th>Full Name</th>
+            <th>Email</th>
+            <th>Department</th>
+            <th>Title</th>
+            <th th:if="${currentUser != null and currentUser.admin}">Actions</th>
+        </tr></thead>
+        <tbody>
+        <tr th:each="e : ${employees}">
+            <td class="td-muted" th:text="${e.id}">1</td>
+            <td>
+                <div style="display:flex;align-items:center;gap:10px">
+                    <div style="width:32px;height:32px;border-radius:50%;
+                                background:linear-gradient(135deg,#3b82f6,#a78bfa);
+                                display:flex;align-items:center;justify-content:center;
+                                font-size:12px;font-weight:700;color:#fff;flex-shrink:0"
+                         th:text="${#strings.substring(e.displayName,0,1)}">A</div>
+                    <span style="font-weight:500" th:text="${e.displayName}">—</span>
+                </div>
+            </td>
+            <td class="td-muted" th:text="${e.email != null ? e.email : '—'}">—</td>
+            <td>
+                <span th:if="${e.department != null}" class="badge badge-blue"
+                      th:text="${e.department.name}">—</span>
+                <span th:if="${e.department == null}" class="td-muted">—</span>
+            </td>
+            <td class="td-muted" th:text="${e.title != null ? e.title : '—'}">—</td>
+            <td th:if="${currentUser != null and currentUser.admin}">
+                <div class="td-actions">
+                    <button class="btn btn-ghost btn-xs"
+                            th:onclick="|openEditEmployee(${e.id}, '${e.title != null ? e.title : ''}')|">
+                        ✏️ Edit
+                    </button>
+                    <a th:href="@{/employees/delete/{id}(id=${e.id})}"
+                       class="btn btn-danger btn-xs"
+                       onclick="return confirm('Delete this employee?')">🗑</a>
+                </div>
+            </td>
+        </tr>
+        <tr th:if="${employees == null or employees.isEmpty()}">
+            <td colspan="6">
+                <div class="empty-state">
+                    <div class="empty-icon">👥</div>
+                    <h3>No employees found</h3>
+                    <p th:if="${search != null}">No results for "<span th:text="${search}"></span>"</p>
+                    <p th:if="${search == null}">Add your first employee to get started</p>
+                </div>
+            </td>
+        </tr>
+        </tbody>
+    </table>
+</div>
+
+<!-- Add Employee Modal -->
+<div id="addEmployeeModal" class="modal-overlay">
+    <div class="modal">
+        <div class="modal-header">
+            <span class="modal-title">Add Employee</span>
+            <button class="modal-close" onclick="closeModal('addEmployeeModal')">×</button>
+        </div>
+        <form th:action="@{/employees/save}" method="post">
+            <div class="modal-body">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label">Full Name <span class="req">*</span></label>
+                        <input type="text" name="fullName" class="form-control"
+                               placeholder="John Doe" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Email <span class="req">*</span></label>
+                        <input type="email" name="email" class="form-control"
+                               placeholder="john@company.com" required>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label">Password <span class="req">*</span></label>
+                        <input type="password" name="password" class="form-control"
+                               placeholder="••••••••" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Phone</label>
+                        <input type="text" name="phone" class="form-control"
+                               placeholder="+90 555 000 0000">
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label">Title</label>
+                        <input type="text" name="title" class="form-control"
+                               placeholder="Software Engineer">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Department</label>
+                        <select name="departmentId" class="form-control">
+                            <option value="">— Select Department —</option>
+                            <option th:each="d : ${departments}"
+                                    th:value="${d.id}"
+                                    th:text="${d.name}">Dept</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-ghost"
+                        onclick="closeModal('addEmployeeModal')">Cancel</button>
+                <button type="submit" class="btn btn-primary">Add Employee</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Edit Employee Modal -->
+<div id="editEmployeeModal" class="modal-overlay">
+    <div class="modal">
+        <div class="modal-header">
+            <span class="modal-title">Edit Employee</span>
+            <button class="modal-close" onclick="closeModal('editEmployeeModal')">×</button>
+        </div>
+        <form th:action="@{/employees/update}" method="post">
+            <div class="modal-body">
+                <input type="hidden" name="id" id="editEmpId">
+                <div class="form-group">
+                    <label class="form-label">Title</label>
+                    <input type="text" name="title" id="editEmpTitle"
+                           class="form-control" placeholder="Job title">
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-ghost"
+                        onclick="closeModal('editEmployeeModal')">Cancel</button>
+                <button type="submit" class="btn btn-primary">Save Changes</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+function openEditEmployee(id, title) {
+    document.getElementById('editEmpId').value = id;
+    document.getElementById('editEmpTitle').value = title;
+    openModal('editEmployeeModal');
+}
+</script>
+</section></body>
+</html>

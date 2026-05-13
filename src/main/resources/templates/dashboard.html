@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout :: layout(~{::title}, ~{::section})}">
+<head><title>Dashboard</title></head>
+<body><section>
+
+<div class="stats-row">
+    <div class="stat-card">
+        <div class="stat-icon blue">📅</div>
+        <div class="stat-info">
+            <div class="stat-label">Total Appointments</div>
+            <div class="stat-val" th:text="${allAppointments != null ? allAppointments.size() : 0}">0</div>
+        </div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon green">✅</div>
+        <div class="stat-info">
+            <div class="stat-label">My Appointments</div>
+            <div class="stat-val" th:text="${myAppointments != null ? myAppointments.size() : 0}">0</div>
+        </div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon yellow">🔔</div>
+        <div class="stat-info">
+            <div class="stat-label">Unread Notifications</div>
+            <div class="stat-val" th:text="${unreadCount != null ? unreadCount : 0}">0</div>
+        </div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon purple">👤</div>
+        <div class="stat-info">
+            <div class="stat-label">My Role</div>
+            <div class="stat-val" style="font-size:16px;margin-top:4px"
+                 th:text="${currentUser != null ? currentUser.role : '—'}">—</div>
+        </div>
+    </div>
+</div>
+
+<div class="flex gap-3" style="align-items:flex-start">
+    <!-- Recent appointments -->
+    <div style="flex:1">
+        <div class="table-wrap">
+            <div class="table-toolbar">
+                <div>
+                    <div class="card-title">Recent Appointments</div>
+                    <div class="card-sub">Latest activity across the system</div>
+                </div>
+                <a th:href="@{/appointments}" class="btn btn-ghost btn-sm">View all →</a>
+            </div>
+            <table>
+                <thead><tr>
+                    <th>Subject</th>
+                    <th>Organizer</th>
+                    <th>Start</th>
+                    <th>Status</th>
+                </tr></thead>
+                <tbody>
+                <tr th:each="a,s : ${allAppointments}" th:if="${s.index < 8}">
+                    <td>
+                        <a th:href="@{/appointments/{id}(id=${a.id})}"
+                           style="color:var(--accent);text-decoration:none;font-weight:500"
+                           th:text="${a.subject}">—</a>
+                    </td>
+                    <td class="td-muted"
+                        th:text="${a.organizer != null ? a.organizer.displayName : '—'}">—</td>
+                    <td class="td-muted"
+                        th:text="${#temporals.format(a.startTime,'dd MMM yyyy, HH:mm')}">—</td>
+                    <td>
+                        <span th:with="s=${a.status.name()}"
+                              th:class="${s == 'CONFIRMED'} ? 'badge badge-green' :
+                                        (${s == 'CANCELLED'} ? 'badge badge-red' :
+                                        (${s == 'COMPLETED'} ? 'badge badge-blue' :
+                                         'badge badge-yellow'))"
+                              th:text="${a.status}">—</span>
+                    </td>
+                </tr>
+                <tr th:if="${allAppointments == null or allAppointments.isEmpty()}">
+                    <td colspan="4">
+                        <div class="empty-state" style="padding:40px 20px">
+                            <div class="empty-icon">📅</div>
+                            <h3>No appointments yet</h3>
+                            <p>Create your first appointment to get started</p>
+                        </div>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Quick actions -->
+    <div style="width:260px;flex-shrink:0">
+        <div class="card">
+            <div class="card-title mb-4">Quick Actions</div>
+            <div style="display:flex;flex-direction:column;gap:8px">
+                <a th:href="@{/appointments}" class="btn btn-primary" style="justify-content:center">
+                    📅 New Appointment
+                </a>
+                <a th:href="@{/employees}" class="btn btn-ghost" style="justify-content:center">
+                    👥 View Employees
+                </a>
+                <a th:href="@{/notifications}" class="btn btn-ghost" style="justify-content:center">
+                    🔔 Notifications
+                    <span style="margin-left:auto;background:var(--red);color:#fff;
+                                 font-size:10px;font-weight:700;padding:1px 6px;
+                                 border-radius:999px"
+                          th:if="${unreadCount != null and unreadCount > 0}"
+                          th:text="${unreadCount}"></span>
+                </a>
+            </div>
+        </div>
+
+        <div class="card" style="margin-top:16px" th:if="${myAppointments != null and !myAppointments.isEmpty()}">
+            <div class="card-title mb-4">My Upcoming</div>
+            <div th:each="a,s : ${myAppointments}" th:if="${s.index < 4}">
+                <div style="padding:10px 0;border-bottom:1px solid var(--border)">
+                    <div style="font-size:13px;font-weight:500;color:var(--text-1);
+                                margin-bottom:4px;white-space:nowrap;overflow:hidden;
+                                text-overflow:ellipsis"
+                         th:text="${a.subject}">—</div>
+                    <div style="font-size:11px;color:var(--text-2)"
+                         th:text="${#temporals.format(a.startTime,'dd MMM, HH:mm')}">—</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+</section></body>
+</html>

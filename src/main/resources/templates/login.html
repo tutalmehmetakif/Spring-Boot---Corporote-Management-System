@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Sign In — Appointment System</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+        :root {
+            --bg-dark:#080c14; --bg-panel:#0d1117; --bg-card:#161b26;
+            --accent:#3b82f6; --accent-hover:#2563eb;
+            --text-1:#f0f6fc; --text-2:#8b949e; --text-3:#484f58;
+            --border:#21262d; --border-2:#30363d;
+            --red:#ef4444; --red-dim:rgba(239,68,68,.12);
+            --green:#22c55e;
+        }
+        *, *::before, *::after { box-sizing:border-box; margin:0; padding:0; }
+        body {
+            font-family:'Inter',system-ui,sans-serif;
+            background:var(--bg-dark); color:var(--text-1);
+            min-height:100vh; display:flex;
+            align-items:center; justify-content:center;
+            padding:20px;
+        }
+        body::before {
+            content:'';
+            position:fixed; inset:0;
+            background: radial-gradient(ellipse at 20% 50%, rgba(59,130,246,.06) 0%, transparent 60%),
+                        radial-gradient(ellipse at 80% 20%, rgba(167,139,250,.05) 0%, transparent 50%);
+            pointer-events:none;
+        }
+        .login-wrap {
+            width:420px; max-width:100%;
+            display:flex; flex-direction:column; gap:0;
+        }
+        .login-logo {
+            text-align:center; margin-bottom:32px;
+        }
+        .logo-icon {
+            width:60px; height:60px; border-radius:16px;
+            background:rgba(59,130,246,.12);
+            border:1px solid rgba(59,130,246,.3);
+            display:flex; align-items:center; justify-content:center;
+            font-size:28px; margin:0 auto 16px;
+        }
+        .logo-title { font-size:22px; font-weight:700; color:var(--text-1); }
+        .logo-sub   { font-size:13px; color:var(--text-2); margin-top:4px; }
+
+        .login-card {
+            background:var(--bg-panel);
+            border:1px solid var(--border-2);
+            border-radius:16px; padding:32px;
+            box-shadow:0 24px 64px rgba(0,0,0,.5);
+        }
+        .form-group { margin-bottom:18px; }
+        .form-label {
+            display:block; font-size:13px; font-weight:500;
+            color:var(--text-2); margin-bottom:7px;
+        }
+        .form-control {
+            width:100%; background:var(--bg-card);
+            border:1px solid var(--border); color:var(--text-1);
+            padding:10px 14px; border-radius:9px;
+            font-size:14px; font-family:inherit;
+            outline:none; transition:.15s;
+        }
+        .form-control:focus { border-color:var(--accent); background:rgba(22,27,38,.8); }
+        .form-control::placeholder { color:var(--text-3); }
+        .btn-login {
+            width:100%; background:var(--accent); color:#fff;
+            padding:11px; border:none; border-radius:9px;
+            font-size:14px; font-weight:600; cursor:pointer;
+            font-family:inherit; transition:.15s; margin-top:6px;
+        }
+        .btn-login:hover { background:var(--accent-hover); transform:translateY(-1px); }
+        .btn-login:active { transform:translateY(0); }
+        .alert-error {
+            background:var(--red-dim); border:1px solid rgba(239,68,68,.25);
+            color:var(--red); padding:11px 14px; border-radius:9px;
+            font-size:13px; margin-bottom:18px;
+            display:flex; align-items:center; gap:8px;
+        }
+        .login-footer {
+            text-align:center; margin-top:20px;
+            font-size:12px; color:var(--text-3);
+        }
+    </style>
+</head>
+<body>
+<div class="login-wrap">
+    <div class="login-logo">
+        <div class="logo-icon">📅</div>
+        <div class="logo-title">Appointment System</div>
+        <div class="logo-sub">Corporate Calendar Management</div>
+    </div>
+
+    <div class="login-card">
+        <div class="alert-error" th:if="${error}">
+            <span>⚠️</span>
+            <span th:text="${error}"></span>
+        </div>
+
+        <form th:action="@{/login}" method="post" autocomplete="off">
+            <div class="form-group">
+                <label class="form-label">Email address</label>
+                <input type="email" name="email" class="form-control"
+                       placeholder="you@company.com" required autofocus>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Password</label>
+                <input type="password" name="password" class="form-control"
+                       placeholder="••••••••" required>
+            </div>
+            <button type="submit" class="btn-login">Sign In →</button>
+        </form>
+    </div>
+    <div class="login-footer">Corporate Appointment System · Secure Access</div>
+</div>
+</body>
+</html>

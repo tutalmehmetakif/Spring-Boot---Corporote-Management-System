@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout :: layout(~{::title}, ~{::section})}">
+<head><title>Meeting Rooms</title></head>
+<body><section>
+
+<div class="table-wrap">
+    <div class="table-toolbar">
+        <div>
+            <div class="card-title">Meeting Rooms</div>
+            <div class="card-sub"
+                 th:text="${rooms != null ? rooms.size() + ' rooms configured' : ''}"></div>
+        </div>
+        <button th:if="${currentUser != null and currentUser.admin}"
+                class="btn btn-primary" onclick="openModal('addRoomModal')">
+            + Add Room
+        </button>
+    </div>
+
+    <table>
+        <thead><tr>
+            <th>#</th>
+            <th>Room Name</th>
+            <th>Floor</th>
+            <th>Capacity</th>
+            <th>Location</th>
+            <th>Status</th>
+            <th th:if="${currentUser != null and currentUser.admin}">Actions</th>
+        </tr></thead>
+        <tbody>
+        <tr th:each="r : ${rooms}">
+            <td class="td-muted" th:text="${r.id}">1</td>
+            <td>
+                <div style="display:flex;align-items:center;gap:10px">
+                    <div style="width:32px;height:32px;border-radius:8px;
+                                background:rgba(34,197,94,.1);border:1px solid rgba(34,197,94,.2);
+                                display:flex;align-items:center;justify-content:center;font-size:15px">
+                        🏢
+                    </div>
+                    <span style="font-weight:500" th:text="${r.name}">—</span>
+                </div>
+            </td>
+            <td class="td-muted" th:text="${r.floor != null ? 'Floor ' + r.floor : '—'}">—</td>
+            <td>
+                <span class="tag">👥 <span th:text="${r.capacity}">0</span></span>
+            </td>
+            <td class="td-muted"
+                th:text="${r.locationInfo != null ? r.locationInfo : '—'}">—</td>
+            <td>
+                <span th:if="${r.active}" class="badge badge-green">Active</span>
+                <span th:unless="${r.active}" class="badge badge-red">Inactive</span>
+            </td>
+            <td th:if="${currentUser != null and currentUser.admin}">
+                <div class="td-actions">
+                    <button class="btn btn-ghost btn-xs"
+                            th:onclick="|openEditRoom(${r.id},'${r.name}',${r.floor != null ? r.floor : 0},${r.capacity},'${r.locationInfo != null ? r.locationInfo : ''}')|">
+                        ✏️ Edit
+                    </button>
+                    <a th:href="@{/rooms/toggle/{id}(id=${r.id})}"
+                       th:class="${r.active} ? 'btn btn-warning btn-xs' : 'btn btn-success btn-xs'">
+                        <span th:text="${r.active} ? '⏸ Deactivate' : '▶ Activate'"></span>
+                    </a>
+                    <a th:href="@{/rooms/delete/{id}(id=${r.id})}"
+                       class="btn btn-danger btn-xs"
+                       onclick="return confirm('Permanently delete this room?')">🗑</a>
+                </div>
+            </td>
+        </tr>
+        <tr th:if="${rooms == null or rooms.isEmpty()}">
+            <td colspan="7">
+                <div class="empty-state">
+                    <div class="empty-icon">🏢</div>
+                    <h3>No meeting rooms yet</h3>
+                    <p>Add a meeting room to start booking appointments</p>
+                </div>
+            </td>
+        </tr>
+        </tbody>
+    </table>
+</div>
+
+<!-- Add Room Modal -->
+<div id="addRoomModal" class="modal-overlay">
+    <div class="modal">
+        <div class="modal-header">
+            <span class="modal-title">Add Meeting Room</span>
+            <button class="modal-close" onclick="closeModal('addRoomModal')">×</button>
+        </div>
+        <form th:action="@{/rooms/save}" method="post">
+            <div class="modal-body">
+                <div class="form-group">
+                    <label class="form-label">Room Name <span class="req">*</span></label>
+                    <input type="text" name="name" class="form-control"
+                           placeholder="e.g. Boardroom A" required>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label">Floor</label>
+                        <input type="number" name="floor" class="form-control"
+                               placeholder="e.g. 3" min="0">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Capacity <span class="req">*</span></label>
+                        <input type="number" name="capacity" class="form-control"
+                               placeholder="e.g. 10" min="1" required>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Location Info</label>
+                    <input type="text" name="locationInfo" class="form-control"
+                           placeholder="e.g. Building B, East Wing">
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-ghost"
+                        onclick="closeModal('addRoomModal')">Cancel</button>
+                <button type="submit" class="btn btn-primary">Add Room</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Edit Room Modal -->
+<div id="editRoomModal" class="modal-overlay">
+    <div class="modal">
+        <div class="modal-header">
+            <span class="modal-title">Edit Meeting Room</span>
+            <button class="modal-close" onclick="closeModal('editRoomModal')">×</button>
+        </div>
+        <form th:action="@{/rooms/update}" method="post">
+            <div class="modal-body">
+                <input type="hidden" name="id" id="editRoomId">
+                <div class="form-group">
+                    <label class="form-label">Room Name <span class="req">*</span></label>
+                    <input type="text" name="name" id="editRoomName" class="form-control" required>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label">Floor</label>
+                        <input type="number" name="floor" id="editRoomFloor"
+                               class="form-control" min="0">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Capacity <span class="req">*</span></label>
+                        <input type="number" name="capacity" id="editRoomCap"
+                               class="form-control" min="1" required>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Location Info</label>
+                    <input type="text" name="locationInfo" id="editRoomLoc" class="form-control">
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-ghost"
+                        onclick="closeModal('editRoomModal')">Cancel</button>
+                <button type="submit" class="btn btn-primary">Save Changes</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+function openEditRoom(id, name, floor, cap, loc) {
+    document.getElementById('editRoomId').value = id;
+    document.getElementById('editRoomName').value = name;
+    document.getElementById('editRoomFloor').value = floor || '';
+    document.getElementById('editRoomCap').value = cap;
+    document.getElementById('editRoomLoc').value = loc;
+    openModal('editRoomModal');
+}
+</script>
+</section></body>
+</html>
