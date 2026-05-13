@@ -1,9 +1,9 @@
 package com.appointment.controller;
 
-import com.appointment.model.Appointment;
 import com.appointment.model.enums.AppointmentStatus;
 import com.appointment.model.enums.ParticipantRole;
 import com.appointment.model.enums.ResponseStatus;
+import com.appointment.repository.MeetingRoomRepository;
 import com.appointment.service.AppointmentService;
 import com.appointment.service.EmployeeService;
 import com.appointment.service.ExternalContactService;
@@ -23,15 +23,18 @@ public class AppointmentController {
 
     private final AppointmentService     appointmentService;
     private final MeetingRoomService     meetingRoomService;
+    private final MeetingRoomRepository  meetingRoomRepository;
     private final EmployeeService        employeeService;
     private final ExternalContactService externalContactService;
 
     public AppointmentController(AppointmentService appointmentService,
                                  MeetingRoomService meetingRoomService,
+                                 MeetingRoomRepository meetingRoomRepository,
                                  EmployeeService employeeService,
                                  ExternalContactService externalContactService) {
         this.appointmentService     = appointmentService;
         this.meetingRoomService     = meetingRoomService;
+        this.meetingRoomRepository  = meetingRoomRepository;
         this.employeeService        = employeeService;
         this.externalContactService = externalContactService;
     }
@@ -43,7 +46,7 @@ public class AppointmentController {
         model.addAttribute("currentEmployee", SessionManager.getCurrentEmployee(session));
         model.addAttribute("appointments",
                 appointmentService.findAll(null, null, null, null, null));
-        model.addAttribute("rooms", meetingRoomService.findActive());
+        model.addAttribute("rooms", meetingRoomRepository.findByActiveTrue());
         model.addAttribute("employees", employeeService.findAll());
         model.addAttribute("contacts", externalContactService.findAll());
         model.addAttribute("statuses", AppointmentStatus.values());

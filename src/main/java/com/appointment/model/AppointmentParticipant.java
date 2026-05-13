@@ -8,7 +8,7 @@ import lombok.Data;
 
 @Data
 @Entity
-@Table(name = "appointment_participant")
+@Table(name = "appointment_participants")
 public class AppointmentParticipant {
 
     @Id

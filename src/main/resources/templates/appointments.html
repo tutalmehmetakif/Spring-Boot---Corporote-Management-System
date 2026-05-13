@@ -4,135 +4,526 @@
 <head><title>Appointments</title></head>
 <body><section>
 
-<div class="table-wrap">
-    <div class="table-toolbar">
-        <div>
-            <div class="card-title">Appointments</div>
-            <div class="card-sub"
-                 th:text="${appointments != null ? appointments.size() + ' total' : ''}"></div>
+    <div class="table-wrap">
+        <div class="table-toolbar">
+            <div>
+                <div class="card-title">Appointments</div>
+                <div class="card-sub"
+                     th:text="${appointments != null ? appointments.size() + ' total' : '0 total'}"></div>
+            </div>
+            <button th:if="${currentEmployee != null or (currentUser != null and currentUser.admin)}"
+                    class="btn btn-primary" onclick="openApptModal()">
+                + New Appointment
+            </button>
         </div>
-        <button th:if="${currentEmployee != null}"
-                class="btn btn-primary" onclick="openModal('addApptModal')">
-            + New Appointment
-        </button>
-    </div>
 
-    <table>
-        <thead><tr>
-            <th>Subject</th>
-            <th>Organizer</th>
-            <th>Room</th>
-            <th>Start</th>
-            <th>End</th>
-            <th>Status</th>
-            <th>Actions</th>
-        </tr></thead>
-        <tbody>
-        <tr th:each="a : ${appointments}">
-            <td>
-                <a th:href="@{/appointments/{id}(id=${a.id})}"
-                   style="color:var(--text-1);text-decoration:none;font-weight:500;
+        <table>
+            <thead><tr>
+                <th>Subject</th>
+                <th>Organizer</th>
+                <th>Room</th>
+                <th>Start</th>
+                <th>End</th>
+                <th>Status</th>
+                <th>Actions</th>
+            </tr></thead>
+            <tbody>
+            <tr th:each="a : ${appointments}">
+                <td>
+                    <a th:href="@{/appointments/{id}(id=${a.id})}"
+                       style="color:var(--text-1);text-decoration:none;font-weight:500;
                           display:block;max-width:220px;white-space:nowrap;
                           overflow:hidden;text-overflow:ellipsis"
-                   th:text="${a.subject}">—</a>
-            </td>
-            <td class="td-muted"
-                th:text="${a.organizer != null ? a.organizer.displayName : '—'}">—</td>
-            <td>
-                <span th:if="${a.room != null}" class="tag"
-                      th:text="${a.room.name}">—</span>
-                <span th:if="${a.room == null}" class="badge badge-purple">Online</span>
-            </td>
-            <td class="td-muted text-sm"
-                th:text="${#temporals.format(a.startTime,'dd MMM yyyy')}">—</td>
-            <td class="td-muted text-sm"
-                th:text="${#temporals.format(a.endTime,'HH:mm')}">—</td>
-            <td>
+                       th:text="${a.subject}">—</a>
+                </td>
+                <td class="td-muted"
+                    th:text="${a.organizer != null ? a.organizer.displayName : '—'}">—</td>
+                <td>
+                    <span th:if="${a.room != null}" class="tag" th:text="${a.room.name}">—</span>
+                    <span th:if="${a.room == null}" class="badge badge-purple">Online</span>
+                </td>
+                <td class="td-muted text-sm"
+                    th:text="${#temporals.format(a.startTime,'dd MMM yyyy HH:mm')}">—</td>
+                <td class="td-muted text-sm"
+                    th:text="${#temporals.format(a.endTime,'HH:mm')}">—</td>
+                <td>
                 <span th:with="s=${a.status.name()}"
                       th:class="${s == 'CONFIRMED'} ? 'badge badge-green' :
                                 (${s == 'CANCELLED'} ? 'badge badge-red' :
                                 (${s == 'COMPLETED'} ? 'badge badge-blue' :
                                  'badge badge-yellow'))"
                       th:text="${a.status}">—</span>
-            </td>
-            <td>
-                <div class="td-actions">
-                    <a th:href="@{/appointments/{id}(id=${a.id})}"
-                       class="btn btn-ghost btn-xs">👁 View</a>
-                    <a th:href="@{/appointments/cancel/{id}(id=${a.id})}"
-                       class="btn btn-warning btn-xs"
-                       th:if="${a.cancellable}"
-                       onclick="return confirm('Cancel this appointment?')">✕ Cancel</a>
-                    <a th:href="@{/appointments/delete/{id}(id=${a.id})}"
-                       class="btn btn-danger btn-xs"
-                       th:if="${currentUser != null and currentUser.admin}"
-                       onclick="return confirm('Permanently delete this appointment?')">🗑</a>
-                </div>
-            </td>
-        </tr>
-        <tr th:if="${appointments == null or appointments.isEmpty()}">
-            <td colspan="7">
-                <div class="empty-state">
-                    <div class="empty-icon">📅</div>
-                    <h3>No appointments found</h3>
-                    <p>Create your first appointment</p>
-                </div>
-            </td>
-        </tr>
-        </tbody>
-    </table>
-</div>
-
-<!-- Add Appointment Modal -->
-<div id="addApptModal" class="modal-overlay">
-    <div class="modal modal-lg">
-        <div class="modal-header">
-            <span class="modal-title">New Appointment</span>
-            <button class="modal-close" onclick="closeModal('addApptModal')">×</button>
-        </div>
-        <form th:action="@{/appointments/save}" method="post">
-            <div class="modal-body">
-                <div class="form-group">
-                    <label class="form-label">Subject <span class="req">*</span></label>
-                    <input type="text" name="subject" class="form-control"
-                           placeholder="Meeting subject…" required>
-                </div>
-                <div class="form-group">
-                    <label class="form-label">Description</label>
-                    <textarea name="description" class="form-control"
-                              rows="3" placeholder="Optional description…"
-                              style="resize:vertical"></textarea>
-                </div>
-                <div class="form-row">
-                    <div class="form-group">
-                        <label class="form-label">Start Time <span class="req">*</span></label>
-                        <input type="datetime-local" name="startTime"
-                               class="form-control" required>
+                </td>
+                <td>
+                    <div class="td-actions">
+                        <a th:href="@{/appointments/{id}(id=${a.id})}"
+                           class="btn btn-ghost btn-xs">👁 View</a>
+                        <a th:href="@{/appointments/cancel/{id}(id=${a.id})}"
+                           class="btn btn-warning btn-xs"
+                           th:if="${a.cancellable}"
+                           onclick="return confirm('Cancel this appointment?')">✕ Cancel</a>
+                        <a th:href="@{/appointments/delete/{id}(id=${a.id})}"
+                           class="btn btn-danger btn-xs"
+                           th:if="${currentUser != null and currentUser.admin}"
+                           onclick="return confirm('Permanently delete?')">🗑</a>
                     </div>
-                    <div class="form-group">
-                        <label class="form-label">End Time <span class="req">*</span></label>
-                        <input type="datetime-local" name="endTime"
-                               class="form-control" required>
+                </td>
+            </tr>
+            <tr th:if="${appointments == null or appointments.isEmpty()}">
+                <td colspan="7">
+                    <div class="empty-state">
+                        <div class="empty-icon">📅</div>
+                        <h3>No appointments found</h3>
+                        <p>Create your first appointment using the button above</p>
                     </div>
-                </div>
-                <div class="form-group">
-                    <label class="form-label">Meeting Room</label>
-                    <select name="roomId" class="form-control">
-                        <option value="">— Online Meeting (No Room) —</option>
-                        <option th:each="r : ${rooms}"
-                                th:value="${r.id}"
-                                th:text="${r.name + ' (Cap: ' + r.capacity + ')'}">Room</option>
-                    </select>
-                </div>
-            </div>
-            <div class="modal-footer">
-                <button type="button" class="btn btn-ghost"
-                        onclick="closeModal('addApptModal')">Cancel</button>
-                <button type="submit" class="btn btn-primary">Create Appointment</button>
-            </div>
-        </form>
+                </td>
+            </tr>
+            </tbody>
+        </table>
     </div>
-</div>
+
+    <!-- ══════════ NEW APPOINTMENT MODAL ══════════ -->
+    <div id="addApptModal" class="modal-overlay">
+        <div class="modal modal-lg" onclick="event.stopPropagation()">
+            <div class="modal-header">
+                <div>
+                    <div class="modal-title">New Appointment</div>
+                    <div style="font-size:12px;color:var(--text-2);margin-top:2px">
+                        Step <span id="stepNum">1</span> of 2
+                    </div>
+                </div>
+                <button class="modal-close" onclick="closeApptModal()">×</button>
+            </div>
+
+            <!-- Step tabs -->
+            <div style="display:flex;border-bottom:1px solid var(--border)">
+                <div id="tab1" class="step-tab active-tab" onclick="goStep(1)">
+                    <span class="tab-num">1</span> Details
+                </div>
+                <div id="tab2" class="step-tab" onclick="goStep(2)">
+                    <span class="tab-num">2</span> Participants
+                </div>
+            </div>
+
+            <form th:action="@{/appointments/save}" method="post" id="apptForm"
+                  onsubmit="return validateApptForm()">
+                <div class="modal-body">
+
+                    <!-- ── STEP 1: Details ── -->
+                    <div id="step1">
+                        <div class="form-group">
+                            <label class="form-label">
+                                Subject <span style="color:var(--red)">*</span>
+                            </label>
+                            <input type="text" name="subject" id="apptSubject"
+                                   class="form-control"
+                                   placeholder="e.g. Q2 Planning Meeting"
+                                   required maxlength="200"
+                                   oninput="clearErr('subjectErr')">
+                            <div id="subjectErr" class="field-err">Subject is required.</div>
+                        </div>
+
+                        <div class="form-group">
+                            <label class="form-label">Description</label>
+                            <textarea name="description" class="form-control" rows="3"
+                                      placeholder="Optional agenda or notes…"
+                                      style="resize:vertical" maxlength="1000"></textarea>
+                        </div>
+
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label class="form-label">
+                                    Start Time <span style="color:var(--red)">*</span>
+                                </label>
+                                <div class="dt-box" onclick="this.querySelector('input').showPicker()">
+                                    <span class="dt-ico">📅</span>
+                                    <input type="datetime-local" name="startTime" id="startTime"
+                                           class="form-control dt-inp" required
+                                           onchange="onDateChange()">
+                                </div>
+                                <div id="startErr" class="field-err"></div>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">
+                                    End Time <span style="color:var(--red)">*</span>
+                                </label>
+                                <div class="dt-box" onclick="this.querySelector('input').showPicker()">
+                                    <span class="dt-ico">🕐</span>
+                                    <input type="datetime-local" name="endTime" id="endTime"
+                                           class="form-control dt-inp" required
+                                           onchange="onDateChange()">
+                                </div>
+                                <div id="endErr" class="field-err"></div>
+                            </div>
+                        </div>
+
+                        <!-- Duration badge -->
+                        <div id="durBadge" class="dur-badge">
+                            ⏱ Duration: <strong id="durText"></strong>
+                        </div>
+
+                        <div class="form-group">
+                            <label class="form-label">Meeting Room</label>
+                            <select name="roomId" class="form-control">
+                                <option value="">— Online / Virtual Meeting —</option>
+                                <option th:each="r : ${rooms}"
+                                        th:value="${r.id}"
+                                        th:text="${r.name + ' · Capacity: ' + r.capacity + (r.floor != null ? ' · Floor ' + r.floor : '')}">
+                                    Room
+                                </option>
+                            </select>
+                            <div style="font-size:11px;color:var(--text-3);margin-top:5px">
+                                Leave empty for online meetings
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- ── STEP 2: Participants ── -->
+                    <div id="step2" style="display:none">
+
+                        <!-- Add Employee -->
+                        <div class="part-section">
+                            <div class="part-section-title">👥 Add Employees</div>
+                            <div class="part-add-row">
+                                <select id="empSel" class="form-control">
+                                    <option value="">— Select Employee —</option>
+                                    <option th:each="e : ${employees}"
+                                            th:value="${e.id}"
+                                            th:attr="data-name=${e.displayName}"
+                                            th:text="${e.displayName + (e.email != null ? '  ·  ' + e.email : '')}">
+                                    </option>
+                                </select>
+                                <button type="button" class="btn btn-primary btn-sm"
+                                        onclick="addPart('emp')" style="flex-shrink:0">
+                                    + Add
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Add External -->
+                        <div class="part-section" style="margin-top:16px">
+                            <div class="part-section-title">🤝 Add External Contacts</div>
+                            <div class="part-add-row">
+                                <select id="extSel" class="form-control">
+                                    <option value="">— Select External Contact —</option>
+                                    <option th:each="c : ${contacts}"
+                                            th:value="${c.id}"
+                                            th:attr="data-name=${c.fullName}"
+                                            th:text="${c.fullName + (c.companyName != null ? '  —  ' + c.companyName : '')}">
+                                    </option>
+                                </select>
+                                <button type="button" class="btn btn-ghost btn-sm"
+                                        onclick="addPart('ext')" style="flex-shrink:0">
+                                    + Add
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Participant list -->
+                        <div style="margin-top:20px;padding-top:16px;border-top:1px solid var(--border)">
+                            <div style="display:flex;align-items:center;justify-content:space-between;
+                                    margin-bottom:10px">
+                                <div style="font-size:13px;font-weight:600;color:var(--text-2)">
+                                    Added Participants
+                                </div>
+                                <span id="partBadge" class="badge badge-gray">0 people</span>
+                            </div>
+                            <div id="partList"
+                                 style="display:flex;flex-direction:column;gap:8px;
+                                    max-height:220px;overflow-y:auto">
+                                <div id="partEmpty"
+                                     style="color:var(--text-3);font-size:13px;
+                                        text-align:center;padding:24px 0">
+                                    No participants added yet.<br>
+                                    <span style="font-size:11px">
+                                    You can also add them after creating the appointment.
+                                </span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div id="hiddenParts"></div>
+                    </div>
+
+                </div>
+
+                <!-- Footer -->
+                <div class="modal-footer" style="justify-content:space-between">
+                    <div>
+                        <!-- Back button — only visible on step 2 -->
+                        <button type="button" class="btn btn-ghost" id="backBtn"
+                                style="display:none" onclick="goStep(1)">
+                            ← Back
+                        </button>
+                    </div>
+                    <div style="display:flex;gap:10px">
+                        <button type="button" class="btn btn-ghost" onclick="closeApptModal()">
+                            Cancel
+                        </button>
+                        <button type="button" class="btn btn-primary" id="nextBtn"
+                                onclick="goStep(2)">
+                            Next: Participants →
+                        </button>
+                        <button type="submit" class="btn btn-primary" id="submitBtn"
+                                style="display:none">
+                            ✓ Create Appointment
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <style>
+        .step-tab {
+            flex:1; padding:12px 16px;
+            font-size:13px; font-weight:500;
+            color:var(--text-2); cursor:pointer;
+            transition:.15s; display:flex;
+            align-items:center; gap:8px;
+            border-bottom:2px solid transparent;
+            user-select:none;
+        }
+        .step-tab:hover { color:var(--text-1); }
+        .active-tab { color:var(--accent) !important; border-bottom-color:var(--accent) !important; }
+        .tab-num {
+            width:22px; height:22px; border-radius:50%;
+            background:var(--bg-card); border:1px solid var(--border);
+            display:flex; align-items:center; justify-content:center;
+            font-size:11px; font-weight:700; flex-shrink:0;
+        }
+        .active-tab .tab-num {
+            background:var(--accent); border-color:var(--accent); color:#fff;
+        }
+        .field-err {
+            color:var(--red); font-size:12px;
+            margin-top:5px; display:none;
+        }
+        .dt-box {
+            position:relative; cursor:pointer;
+            border-radius:8px; overflow:hidden;
+        }
+        .dt-ico {
+            position:absolute; left:12px; top:50%;
+            transform:translateY(-50%); font-size:14px;
+            pointer-events:none; z-index:2;
+        }
+        .dt-inp { padding-left:36px !important; cursor:pointer; }
+        .dt-inp::-webkit-calendar-picker-indicator {
+            opacity:0; position:absolute;
+            inset:0; width:100%; height:100%;
+            cursor:pointer;
+        }
+        .dur-badge {
+            display:none;
+            background:var(--accent-dim);
+            border:1px solid rgba(59,130,246,.25);
+            border-radius:8px; padding:9px 14px;
+            font-size:13px; color:var(--accent);
+            margin-bottom:16px;
+        }
+        .part-section-title {
+            font-size:13px; font-weight:600;
+            color:var(--text-1); margin-bottom:10px;
+        }
+        .part-add-row {
+            display:flex; gap:10px; align-items:center;
+        }
+        .p-chip {
+            display:flex; align-items:center; gap:10px;
+            background:var(--bg-card); border:1px solid var(--border);
+            border-radius:8px; padding:9px 12px;
+        }
+        .p-av {
+            width:30px; height:30px; border-radius:50%;
+            display:flex; align-items:center; justify-content:center;
+            font-size:12px; font-weight:700; color:#fff; flex-shrink:0;
+        }
+        .p-rm {
+            margin-left:auto; background:none; border:none;
+            color:var(--text-3); cursor:pointer; font-size:18px;
+            padding:2px 6px; border-radius:4px; transition:.15s; line-height:1;
+        }
+        .p-rm:hover { background:var(--red-dim); color:var(--red); }
+    </style>
+
+    <script>
+        // Min datetime = now
+        (function() {
+            const pad = n => String(n).padStart(2,'0');
+            const now = new Date();
+            const min = now.getFullYear()+'-'+pad(now.getMonth()+1)+'-'+pad(now.getDate())+
+                        'T'+pad(now.getHours())+':'+pad(now.getMinutes());
+            document.getElementById('startTime').min = min;
+            document.getElementById('endTime').min   = min;
+        })();
+
+        // Date change
+        function onDateChange() {
+            const sEl  = document.getElementById('startTime');
+            const eEl  = document.getElementById('endTime');
+            const sErr = document.getElementById('startErr');
+            const eErr = document.getElementById('endErr');
+            const dur  = document.getElementById('durBadge');
+
+            sErr.style.display = 'none';
+            eErr.style.display = 'none';
+            dur.style.display  = 'none';
+
+            const now = new Date();
+            const s   = sEl.value ? new Date(sEl.value) : null;
+            const e   = eEl.value ? new Date(eEl.value) : null;
+
+            if (s) {
+                eEl.min = sEl.value;
+                if (s < now) {
+                    sErr.textContent = '⚠️ Start time cannot be in the past.';
+                    sErr.style.display = 'block';
+                    sEl.style.borderColor = 'var(--red)';
+                } else {
+                    sEl.style.borderColor = '';
+                }
+            }
+            if (s && e) {
+                if (e <= s) {
+                    eErr.textContent = '⚠️ End time must be after start time.';
+                    eErr.style.display = 'block';
+                    eEl.style.borderColor = 'var(--red)';
+                } else {
+                    eEl.style.borderColor = '';
+                    const mins = Math.round((e-s)/60000);
+                    const h = Math.floor(mins/60), m = mins%60;
+                    let t = '';
+                    if (h) t += h+' hour'+(h>1?'s':'');
+                    if (m) t += (h?' ':'')+m+' min';
+                    document.getElementById('durText').textContent = t;
+                    dur.style.display = 'block';
+                }
+            }
+        }
+
+        // Step navigation
+        function goStep(n) {
+            if (n === 2 && !validateStep1()) return;
+
+            document.getElementById('step1').style.display    = n===1 ? 'block' : 'none';
+            document.getElementById('step2').style.display    = n===2 ? 'block' : 'none';
+            document.getElementById('stepNum').textContent    = n;
+            document.getElementById('nextBtn').style.display  = n===1 ? 'inline-flex' : 'none';
+            document.getElementById('submitBtn').style.display= n===2 ? 'inline-flex' : 'none';
+            document.getElementById('backBtn').style.display  = n===2 ? 'inline-flex' : 'none';
+
+            document.getElementById('tab1').className = 'step-tab'+(n===1?' active-tab':'');
+            document.getElementById('tab2').className = 'step-tab'+(n===2?' active-tab':'');
+        }
+
+        function validateStep1() {
+            let ok = true;
+            const subj  = document.getElementById('apptSubject').value.trim();
+            const start = document.getElementById('startTime').value;
+            const end   = document.getElementById('endTime').value;
+            const now   = new Date();
+
+            if (!subj) { showErr('subjectErr','Subject is required.'); ok=false; }
+            if (!start) { showErr('startErr','Start time is required.'); ok=false; }
+            else if (new Date(start) < now) { showErr('startErr','⚠️ Start time cannot be in the past.'); ok=false; }
+            if (!end) { showErr('endErr','End time is required.'); ok=false; }
+            else if (start && new Date(end) <= new Date(start)) { showErr('endErr','⚠️ End time must be after start time.'); ok=false; }
+            return ok;
+        }
+
+        function validateApptForm() {
+            if (!validateStep1()) { goStep(1); return false; }
+            return true;
+        }
+
+        function showErr(id, msg) {
+            const el = document.getElementById(id);
+            el.textContent = msg; el.style.display = 'block';
+        }
+        function clearErr(id) {
+            document.getElementById(id).style.display = 'none';
+        }
+
+        // Participants
+        const parts = [];
+        const COLORS = ['#3b82f6','#22c55e','#f59e0b','#a78bfa','#ef4444','#06b6d4'];
+
+        function addPart(type) {
+            const sel  = document.getElementById(type==='emp' ? 'empSel' : 'extSel');
+            const id   = sel.value;
+            const name = sel.options[sel.selectedIndex].getAttribute('data-name') ||
+                         sel.options[sel.selectedIndex].text.split('·')[0].split('—')[0].trim();
+
+            if (!id) {
+                alert(type==='emp' ? 'Please select an employee.' : 'Please select an external contact.');
+                return;
+            }
+            if (parts.find(p => p.type===type && p.id===id)) {
+                alert('This participant is already added.'); return;
+            }
+            parts.push({type, id, name});
+            sel.value = '';
+            renderParts();
+        }
+
+        function removePart(i) {
+            parts.splice(i,1); renderParts();
+        }
+
+        function renderParts() {
+            const list   = document.getElementById('partList');
+            const badge  = document.getElementById('partBadge');
+            const hidden = document.getElementById('hiddenParts');
+            const empty  = document.getElementById('partEmpty');
+
+            badge.textContent = parts.length+' people';
+            hidden.innerHTML  = '';
+
+            if (parts.length === 0) {
+                list.innerHTML = ''; list.appendChild(empty); return;
+            }
+            empty.style.display = 'none';
+            list.innerHTML = '';
+
+            parts.forEach(function(p,i) {
+                const color = COLORS[i%COLORS.length];
+                const chip  = document.createElement('div');
+                chip.className = 'p-chip';
+                chip.innerHTML =
+                    '<div class="p-av" style="background:'+color+'">'+p.name.charAt(0).toUpperCase()+'</div>'+
+                    '<div style="flex:1">'+
+                      '<div style="font-size:13px;font-weight:500;color:var(--text-1)">'+p.name+'</div>'+
+                      '<div style="font-size:11px;color:var(--text-2);margin-top:1px">'+
+                        (p.type==='emp'?'👥 Employee':'🤝 External Contact')+
+                      '</div>'+
+                    '</div>'+
+                    '<button type="button" class="p-rm" onclick="removePart('+i+')">×</button>';
+                list.appendChild(chip);
+            });
+        }
+
+        // Modal
+        function openApptModal()  { openModal('addApptModal'); }
+        function closeApptModal() {
+            closeModal('addApptModal');
+            setTimeout(function() {
+                document.getElementById('apptForm').reset();
+                parts.length = 0; renderParts(); goStep(1);
+                document.getElementById('durBadge').style.display = 'none';
+                ['subjectErr','startErr','endErr'].forEach(function(id) {
+                    const el = document.getElementById(id);
+                    if(el){ el.style.display='none'; el.textContent=''; }
+                });
+                const pad = n => String(n).padStart(2,'0');
+                const now = new Date();
+                const min = now.getFullYear()+'-'+pad(now.getMonth()+1)+'-'+pad(now.getDate())+
+                            'T'+pad(now.getHours())+':'+pad(now.getMinutes());
+                document.getElementById('startTime').min = min;
+                document.getElementById('endTime').min   = min;
+            }, 200);
+        }
+    </script>
 
 </section></body>
 </html>

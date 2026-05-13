@@ -3,9 +3,23 @@ package com.appointment;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 
+import java.awt.*;
+
 @SpringBootApplication
 public class AppointmentWebApplication {
-    public static void main(String[] args) {
+    public static void main(String[] args) throws Exception {
         SpringApplication.run(AppointmentWebApplication.class, args);
+
+        // Tarayıcıyı aç
+        String url = "http://localhost:8080";
+        String os = System.getProperty("os.name").toLowerCase();
+
+        if (os.contains("win")) {
+            Runtime.getRuntime().exec("rundll32 url.dll,FileProtocolHandler " + url);
+        } else if (os.contains("mac")) {
+            Runtime.getRuntime().exec("open " + url);
+        } else {
+            Runtime.getRuntime().exec("xdg-open " + url);
+        }
     }
 }

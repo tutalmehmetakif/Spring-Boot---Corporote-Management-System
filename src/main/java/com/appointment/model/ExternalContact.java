@@ -6,7 +6,7 @@ import java.time.LocalDateTime;
 
 @Data
 @Entity
-@Table(name = "external_contact")
+@Table(name = "external_contacts")
 public class ExternalContact {
 
     @Id

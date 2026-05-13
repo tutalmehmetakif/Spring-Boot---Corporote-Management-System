@@ -6,7 +6,7 @@ import java.time.LocalDateTime;
 
 @Data
 @Entity
-@Table(name = "meeting_room")
+@Table(name = "meeting_rooms")
 public class MeetingRoom {
 
     @Id
@@ -17,6 +17,7 @@ public class MeetingRoom {
     private Integer floor;
     private int capacity;
     private String locationInfo;
+    @Column(name = "is_active")
     private boolean active;
     private LocalDateTime createdAt;
 

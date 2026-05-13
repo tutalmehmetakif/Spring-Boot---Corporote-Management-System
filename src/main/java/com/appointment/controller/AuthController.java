@@ -31,15 +31,25 @@ public class AuthController {
     @PostMapping("/login")
     public String doLogin(@RequestParam String email,
                           @RequestParam String password,
+                          @RequestParam(required = false) String remember,
                           HttpSession session,
                           RedirectAttributes ra) {
         try {
             User user = authService.login(email, password);
             SessionManager.setCurrentUser(session, user);
+
+            // Remember me — session 30 gün sürsün
+            if ("on".equals(remember)) {
+                session.setMaxInactiveInterval(60 * 60 * 24 * 30);
+            } else {
+                session.setMaxInactiveInterval(60 * 60 * 8); // 8 saat
+            }
+
             try {
                 Employee emp = authService.getEmployeeForUser(user.getId());
                 SessionManager.setCurrentEmployee(session, emp);
             } catch (Exception ignored) {}
+
             return "redirect:/dashboard";
         } catch (Exception e) {
             ra.addFlashAttribute("error", e.getMessage());
